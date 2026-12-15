@@ -1,0 +1,47 @@
+diff --git i/platforms/chibios/drivers/ws2812.c w/platforms/chibios/drivers/ws2812.c
+index 55ac333..bf0bfe0 100644
+--- i/platforms/chibios/drivers/ws2812.c
++++ w/platforms/chibios/drivers/ws2812.c
+@@ -46,6 +46,33 @@
+         }                                           \
+     } while (0)
+ 
++#ifdef WS2812_YDKB_FIXED_TIMING
++// Delays copied from the official YDKB UniCore F1 firmware (built with an older GCC).
++// Newer GCC compiles wait_ns() into branchy loops that stretch the 0-bit high pulse,
++// so every bit reads as 1 and the LED shows white. Inline asm keeps the timing fixed.
++#    define YDKB_NOP6 "nop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\t"
++#    define YDKB_WAIT_LOOP3()                                                              \
++        do {                                                                               \
++            uint32_t n_;                                                                   \
++            __asm__ volatile("movs %0, #3\n1:\n\t" YDKB_NOP6 "subs %0, #1\n\tbne 1b" : "=&l"(n_)::"cc"); \
++        } while (0)
++#    define YDKB_WAIT_NOP12() __asm__ volatile(YDKB_NOP6 YDKB_NOP6)
++void sendByte(uint8_t byte) {
++    for (unsigned char bit = 0; bit < 8; bit++) {
++        if (byte & (1 << (7 - bit))) {
++            writePinHigh(RGB_DI_PIN);
++            YDKB_WAIT_LOOP3();
++            writePinLow(RGB_DI_PIN);
++            YDKB_WAIT_NOP12();
++        } else {
++            writePinHigh(RGB_DI_PIN);
++            YDKB_WAIT_NOP12();
++            writePinLow(RGB_DI_PIN);
++            YDKB_WAIT_LOOP3();
++        }
++    }
++}
++#else
+ void sendByte(uint8_t byte) {
+     // WS2812 protocol wants most significant bits first
+     for (unsigned char bit = 0; bit < 8; bit++) {
+@@ -67,6 +94,8 @@ void sendByte(uint8_t byte) {
+     }
+ }
+ 
++#endif
++
+ void ws2812_init(void) {
+     palSetLineMode(RGB_DI_PIN, WS2812_OUTPUT_MODE);
+ }

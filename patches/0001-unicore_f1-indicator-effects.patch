@@ -1,0 +1,116 @@
+diff --git i/keyboards/ydkb/unicore_f1/led.c w/keyboards/ydkb/unicore_f1/led.c
+index a76ea94..e107bfb 100644
+--- i/keyboards/ydkb/unicore_f1/led.c
++++ w/keyboards/ydkb/unicore_f1/led.c
+@@ -43,6 +43,53 @@ uint8_t welcome_light_on = 0;
+ 
+ LED_TYPE rgbled[PHY_INDICATOR_NUM+RGBLED_NUM];
+ 
++#ifdef INDICATOR_EFFECTS
++// Indicator 0 options from the VIA layout options word:
++// bits 0-2 colour, 3-5 brightness, 6-7 effect, 8 always on.
++#include "usb_main.h"
++static LED_TYPE ind_base;          // colour at full brightness
++static uint8_t  ind_level = 255;   // brightness scale
++static uint8_t  ind_effect = 0;    // 0 steady, 1 slow breathe, 2 breathe, 3 pulse
++static bool     ind_always_on = false;
++static const uint8_t  ind_levels[8]  = {255, 180, 128, 90, 64, 38, 20, 10};
++static const uint16_t ind_period[4]  = {0, 12000, 3000, 1500};
++
++static bool ind_usb_awake(void) { return USB_DRIVER.state == USB_ACTIVE; }
++
++// Envelope 0..255 for the current effect at time t (ms).
++static uint8_t ind_envelope(uint32_t t) {
++    if (ind_effect == 0) return 255;
++    uint16_t period = ind_period[ind_effect];
++    uint16_t p = t % period;
++    uint16_t x;
++    if (ind_effect == 3) {
++        // pulse: quick rise, slower fade, then rest
++        if (p < 120)       x = p * 255 / 120;
++        else if (p < 900)  x = 255 - (uint32_t)(p - 120) * 255 / 780;
++        else               x = 0;
++    } else {
++        // breathe: triangle wave
++        uint16_t half = period / 2;
++        x = (p < half) ? (uint32_t)p * 255 / half : (uint32_t)(period - p) * 255 / half;
++    }
++    // square it so the fade looks even to the eye, and never go fully dark while breathing
++    uint16_t sq = x * x / 255;
++    return 16 + sq * (255 - 16) / 255;
++}
++
++static void ind_apply(uint8_t env) {
++    uint16_t k = (uint16_t)ind_level * env / 255;
++    LED_TYPE c = { .r = ind_base.r * k / 255, .g = ind_base.g * k / 255, .b = ind_base.b * k / 255 };
++    // keep a dim colour from collapsing to black
++    if (k && !c.r && !c.g && !c.b) {
++        if (ind_base.r) c.r = 1;
++        if (ind_base.g) c.g = 1;
++        if (ind_base.b) c.b = 1;
++    }
++    indicator_color[0] = c;
++}
++#endif
++
+ void single_color_indicator_set(uint8_t index, bool on)
+ {
+     if (index == 0) {
+@@ -56,7 +103,11 @@ void single_color_indicator_set(uint8_t index, bool on)
+ void rgblight_call_driver(LED_TYPE *start_led, uint8_t num_leds) {
+     // keep indicator color
+     for (uint8_t i=0; i<PHY_INDICATOR_NUM; i++) {
+-        if (indicator_state & (1<<i)) {
++        bool on = indicator_state & (1<<i);
++#ifdef INDICATOR_EFFECTS
++        if (i == 0) on = (on || ind_always_on) && ind_usb_awake();
++#endif
++        if (on) {
+             rgbled[i] = indicator_color[i];
+             single_color_indicator_set(i, true);
+         } else {
+@@ -172,6 +223,22 @@ void user_config_update(void)
+     static uint8_t val = 255;
+     #endif
+ 
++#ifdef INDICATOR_EFFECTS
++    static uint32_t last_options = 0xffffffff;
++    uint32_t options = via_get_layout_options();
++    if (options != last_options) {
++        last_options = options;
++        uint8_t hue = indicator_hue_preset[options & 0b111];
++        if (hue == 255) ind_base = (LED_TYPE){170, 170, 170};
++        else            ind_base = hsv_to_rgb((HSV){hue, 255, 255});
++        ind_level     = ind_levels[(options >> 3) & 0b111];
++        ind_effect    = (options >> 6) & 0b11;
++        ind_always_on = (options >> 8) & 1;
++        ind_apply(ind_envelope(timer_read32()));
++        rgblight_set();
++    }
++    return;
++#endif
+     static uint16_t last_value = 0xffff;
+     uint16_t new_value = eeprom_read_word((void *)(VIA_EEPROM_LAYOUT_OPTIONS_ADDR));
+     if (new_value != last_value) {
+@@ -198,6 +265,21 @@ void hook_keyboard_loop(void)
+         one_second_timer = timer_read();
+         user_config_update();
+     }
++#ifdef INDICATOR_EFFECTS
++    // Animate, and refresh when the USB state changes (host sleep turns the light off).
++    static uint16_t anim_timer = 0;
++    static bool was_awake = false;
++    bool awake = ind_usb_awake();
++    if (awake != was_awake) {
++        was_awake = awake;
++        rgblight_set();
++    }
++    if (ind_effect && awake && timer_elapsed(anim_timer) >= 20) {
++        anim_timer = timer_read();
++        ind_apply(ind_envelope(timer_read32()));
++        rgblight_set();
++    }
++#endif
+ #ifndef WELCOME_LIGHT
+     return;
+ #endif

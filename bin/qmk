@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Minimal stand-in for the pip `qmk` CLI: runs the firmware tree's own lib/python CLI."""
+import os, sys
+from pathlib import Path
+home = Path(os.environ.get("QMK_HOME", Path(__file__).resolve().parent.parent / "qmk"))
+os.environ.setdefault("ORIG_CWD", os.getcwd())
+os.environ["QMK_HOME"] = str(home)
+sys.path.insert(0, str(home / "lib" / "python"))
+os.chdir(home)
+import milc
+if hasattr(milc, "set_metadata"):
+    milc.set_metadata(name="qmk", author="QMK", version="0.0.0")
+from milc import cli
+import qmk.cli  # noqa: F401  (registers subcommands)
+sys.exit(cli())

@@ -1,0 +1,6 @@
+# Fetched and built by scripts/build.sh
+/qmk/
+/build/
+# Vendor firmware and chip dumps: kept locally, not redistributed
+/official/
+__pycache__/

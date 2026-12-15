@@ -8,7 +8,9 @@ def find():
         ue = open(h + '/device/uevent').read()
         if '00009D5B:00002507' in ue and open(h + '/device/report_descriptor', 'rb').read()[:3] == b'\x06\x60\xff':
             return '/dev/' + os.path.basename(h)
-dev = find(); f = os.open(dev, os.O_RDWR)
+dev = find()
+if not dev: sys.exit('Agar Mini not found: is it plugged into this computer?')
+f = os.open(dev, os.O_RDWR)
 def cmd(*b):
     os.write(f, bytes([0] + list(b)) + bytes(32 - len(b)))
     r, _, _ = select.select([f], [], [], 3)

@@ -19,6 +19,7 @@ Four options in Vial's Layout tab, alongside the stock space-bar option:
 
 - Breathing is squared, so the fade looks even to the eye. It bottoms out at a faint glow rather than going dark.
 - Very low brightness levels never round a colour down to black.
+- **Game mode:** the light turns red while layer 5 is on, and goes back to your colour when it is off. It shows even if the light is set to follow Caps Lock. Change the layer and hue with `INDICATOR_GAME_LAYER` and `INDICATOR_GAME_HUE` in `config.h`.
 - The light switches off while the host is asleep or the keyboard is suspended.
 - Any underglow LEDs are kept dark (the Agar Mini's stock Vial definition exposes no underglow).
 - Everything else is the stock `ydkb/unicore_f1` firmware:

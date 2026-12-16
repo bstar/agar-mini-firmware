@@ -1,8 +1,8 @@
-diff --git i/keyboards/ydkb/unicore_f1/led.c w/keyboards/ydkb/unicore_f1/led.c
-index a76ea94..e107bfb 100644
---- i/keyboards/ydkb/unicore_f1/led.c
-+++ w/keyboards/ydkb/unicore_f1/led.c
-@@ -43,6 +43,53 @@ uint8_t welcome_light_on = 0;
+diff --git a/keyboards/ydkb/unicore_f1/led.c b/keyboards/ydkb/unicore_f1/led.c
+index a76ea94..9c930db 100644
+--- a/keyboards/ydkb/unicore_f1/led.c
++++ b/keyboards/ydkb/unicore_f1/led.c
+@@ -43,6 +43,63 @@ uint8_t welcome_light_on = 0;
  
  LED_TYPE rgbled[PHY_INDICATOR_NUM+RGBLED_NUM];
  
@@ -16,6 +16,16 @@ index a76ea94..e107bfb 100644
 +static bool     ind_always_on = false;
 +static const uint8_t  ind_levels[8]  = {255, 180, 128, 90, 64, 38, 20, 10};
 +static const uint16_t ind_period[4]  = {0, 12000, 3000, 1500};
++
++#ifdef INDICATOR_GAME_LAYER
++// While this layer is on, indicator 0 is lit in INDICATOR_GAME_HUE at the chosen brightness and effect.
++#ifndef INDICATOR_GAME_HUE
++#define INDICATOR_GAME_HUE 0
++#endif
++static bool ind_game(void) { return layer_state_is(INDICATOR_GAME_LAYER); }
++#else
++static bool ind_game(void) { return false; }
++#endif
 +
 +static bool ind_usb_awake(void) { return USB_DRIVER.state == USB_ACTIVE; }
 +
@@ -56,31 +66,37 @@ index a76ea94..e107bfb 100644
  void single_color_indicator_set(uint8_t index, bool on)
  {
      if (index == 0) {
-@@ -56,7 +103,11 @@ void single_color_indicator_set(uint8_t index, bool on)
+@@ -56,7 +113,11 @@ void single_color_indicator_set(uint8_t index, bool on)
  void rgblight_call_driver(LED_TYPE *start_led, uint8_t num_leds) {
      // keep indicator color
      for (uint8_t i=0; i<PHY_INDICATOR_NUM; i++) {
 -        if (indicator_state & (1<<i)) {
 +        bool on = indicator_state & (1<<i);
 +#ifdef INDICATOR_EFFECTS
-+        if (i == 0) on = (on || ind_always_on) && ind_usb_awake();
++        if (i == 0) on = (on || ind_always_on || ind_game()) && ind_usb_awake();
 +#endif
 +        if (on) {
              rgbled[i] = indicator_color[i];
              single_color_indicator_set(i, true);
          } else {
-@@ -172,6 +223,22 @@ void user_config_update(void)
+@@ -172,6 +233,28 @@ void user_config_update(void)
      static uint8_t val = 255;
      #endif
  
 +#ifdef INDICATOR_EFFECTS
 +    static uint32_t last_options = 0xffffffff;
++    static bool last_game = false;
 +    uint32_t options = via_get_layout_options();
-+    if (options != last_options) {
++    bool game = ind_game();
++    if (options != last_options || game != last_game) {
 +        last_options = options;
++        last_game = game;
 +        uint8_t hue = indicator_hue_preset[options & 0b111];
 +        if (hue == 255) ind_base = (LED_TYPE){170, 170, 170};
 +        else            ind_base = hsv_to_rgb((HSV){hue, 255, 255});
++#ifdef INDICATOR_GAME_LAYER
++        if (game) ind_base = hsv_to_rgb((HSV){INDICATOR_GAME_HUE, 255, 255});
++#endif
 +        ind_level     = ind_levels[(options >> 3) & 0b111];
 +        ind_effect    = (options >> 6) & 0b11;
 +        ind_always_on = (options >> 8) & 1;
@@ -92,12 +108,17 @@ index a76ea94..e107bfb 100644
      static uint16_t last_value = 0xffff;
      uint16_t new_value = eeprom_read_word((void *)(VIA_EEPROM_LAYOUT_OPTIONS_ADDR));
      if (new_value != last_value) {
-@@ -198,6 +265,21 @@ void hook_keyboard_loop(void)
+@@ -198,6 +281,26 @@ void hook_keyboard_loop(void)
          one_second_timer = timer_read();
          user_config_update();
      }
 +#ifdef INDICATOR_EFFECTS
 +    // Animate, and refresh when the USB state changes (host sleep turns the light off).
++    static bool was_game = false;
++    if (ind_game() != was_game) {
++        was_game = ind_game();
++        user_config_update();   // recolour now rather than at the next one-second check
++    }
 +    static uint16_t anim_timer = 0;
 +    static bool was_awake = false;
 +    bool awake = ind_usb_awake();

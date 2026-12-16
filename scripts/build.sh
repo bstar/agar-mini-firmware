@@ -16,8 +16,9 @@ if [ ! -d "$qmk/.git" ]; then
 fi
 [ "$(git -C "$qmk" rev-parse HEAD)" = "$QMK_COMMIT" ] || { echo "qmk/ is not at $QMK_COMMIT" >&2; exit 1; }
 
+# Start from the pinned sources each time, so an updated patch applies cleanly over an older build.
+git -C "$qmk" checkout -q -- keyboards platforms
 for p in "$here"/patches/*.patch; do
-    if git -C "$qmk" apply --reverse --check "$p" 2>/dev/null; then continue; fi
     git -C "$qmk" apply "$p"
 done
 rm -rf "$qmk/keyboards/ydkb/unicore_f1/keymaps/agar_mini_bstar"

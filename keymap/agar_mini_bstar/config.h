@@ -24,5 +24,9 @@
 // Default: 6U space, always on, slow breathe (12 s), 15%, cyan.
 #define VIA_EEPROM_LAYOUT_OPTIONS_DEFAULT 0x036C
 
+// Game mode is layer 5 (Fn + G toggles it): the light turns red while it is on. Hue is 0-255.
+#define INDICATOR_GAME_LAYER 5
+#define INDICATOR_GAME_HUE   0
+
 // Pin the WS2812 bit timing to the official firmware's (GCC 15 otherwise turns every bit into a 1: white LED).
 #define WS2812_YDKB_FIXED_TIMING

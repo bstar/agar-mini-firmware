@@ -26,6 +26,7 @@ Four options in Vial's Layout tab, alongside the stock space-bar option:
   - same USB IDs (9D5B:2507) and Vial UID, so Vial recognises it
   - Vial, QMK settings, tap dance, key overrides and Snap Tap keycodes
   - the 8 layers
+- It can tell [QMK Coach](https://github.com/bstar/qmk-coach) which layers are on, so the app answers for the mode the keyboard is in, such as a game mode you switch on. The command only reads. See [layer-state.md](https://github.com/bstar/qmk-coach/blob/main/docs/layer-state.md).
 
 The defaults after flashing are 6U space, always on, steady, 4%, Cyan.
 
@@ -84,7 +85,7 @@ The converter's output is byte-identical to the official UF2 when it is given th
 |---|---|
 | `patches/0001-unicore_f1-indicator-effects.patch` | The light options, brightness and animation in `keyboards/ydkb/unicore_f1/led.c`. Everything is behind `INDICATOR_EFFECTS`, so other keymaps on this controller build as before. |
 | `patches/0002-ws2812-fixed-ydkb-timing.patch` | The LED timing fix below, behind `WS2812_YDKB_FIXED_TIMING`. |
-| `keymap/agar_mini_bstar/` | `config.h` (USB IDs, option defaults, feature switches), `rules.mk`, and the generated `keymap.c` and `vial.json`. |
+| `keymap/agar_mini_bstar/` | `config.h` (USB IDs, option defaults, feature switches), `rules.mk`, `layer_state.c` (the QMK Coach layer state command), and the generated `keymap.c` and `vial.json`. |
 | `scripts/agar-light.py` | Changes the light from the command line on Linux, e.g. `agar-light.py 4 5 1 1` for Cyan, 15%, slow breathe, always on. |
 
 ## Why the first build glowed white: GCC 15 vs. bit-banged WS2812

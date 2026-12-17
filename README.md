@@ -27,7 +27,7 @@ Four options in Vial's Layout tab, alongside the stock space-bar option:
   - Vial, QMK settings, tap dance, key overrides and Snap Tap keycodes
   - the 8 layers
 
-The defaults after flashing are 6U space, always on, slow breathe, 15%, Cyan.
+The defaults after flashing are 6U space, always on, steady, 4%, Cyan.
 
 ### Layout option bits
 

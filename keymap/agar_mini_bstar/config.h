@@ -21,8 +21,8 @@
 // Layout options (2 bytes): bit 9 space, 8 light mode, 6-7 effect, 3-5 brightness, 0-2 colour.
 #define INDICATOR_EFFECTS
 #define VIA_EEPROM_LAYOUT_OPTIONS_SIZE    2
-// Default: 6U space, always on, slow breathe (12 s), 15%, cyan.
-#define VIA_EEPROM_LAYOUT_OPTIONS_DEFAULT 0x036C
+// Default: 6U space, always on, steady, 4%, cyan.
+#define VIA_EEPROM_LAYOUT_OPTIONS_DEFAULT 0x033C
 
 // Game mode is layer 5 (Fn + G toggles it): the light turns red while it is on. Hue is 0-255.
 #define INDICATOR_GAME_LAYER 5
